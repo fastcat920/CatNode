@@ -460,3 +460,22 @@ func newTestClient(t *testing.T, config Config) *Client {
 	t.Cleanup(func() { client.Close() })
 	return client
 }
+
+func TestSameAccountCanOpenStreamsBeyondTwoConnections(t *testing.T) {
+	target, _ := startTestEcho(t)
+	_, config := startTestServer(t, target)
+	first := newTestClient(t, config)
+	second := newTestClient(t, config)
+	third := newTestClient(t, config)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+
+	for _, client := range []*Client{first, second} {
+		for range 16 {
+			stream := dialTestStream(t, ctx, client, target)
+			checkEcho(t, stream, []byte("existing stream"))
+		}
+	}
+	stream := dialTestStream(t, ctx, third, target)
+	checkEcho(t, stream, []byte("third connection"))
+}

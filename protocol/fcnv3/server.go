@@ -311,11 +311,8 @@ func (s *Server) authenticateFor(kind string, sc *serverConnection, value, targe
 		return "", nil, nil, "global_stream_limit"
 	}
 	isUDP := kind == udpAuthKind
-	account, connection, udp, connectionUDP := 0, 0, 0, 0
+	connection, udp, connectionUDP := 0, 0, 0
 	for active := range s.leases {
-		if active.id == name {
-			account++
-		}
 		if active.conn == sc {
 			connection++
 		}
@@ -327,8 +324,6 @@ func (s *Server) authenticateFor(kind string, sc *serverConnection, value, targe
 		}
 	}
 	switch {
-	case account >= 32:
-		return "", nil, nil, "account_stream_limit"
 	case connection >= 16:
 		return "", nil, nil, "connection_stream_limit"
 	case isUDP && udp >= 32:
